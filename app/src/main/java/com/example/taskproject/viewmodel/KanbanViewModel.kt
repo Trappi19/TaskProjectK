@@ -105,7 +105,7 @@ class KanbanViewModel : ViewModel() {
     fun moveTicket(ticketId: String, newColumnId: String, projectId: String) {
         viewModelScope.launch {
             try {
-                TicketDao.updateTicket(ticketId, columnId = newColumnId, projectId = projectId)
+                TicketDao.updateTicket(ticketId, columnId = newColumnId)
                 // Optimistic update
                 _uiState.value = _uiState.value.copy(
                     tickets = _uiState.value.tickets.map { if (it.id == ticketId) it.copy(columnId = newColumnId) else it }

@@ -66,7 +66,7 @@ object AuthDao {
 
     fun findByEmail(conn: Connection, email: String): User? {
         val ps = conn.prepareStatement(
-            "SELECT id, email, username, password, avatar, bio, createdAt FROM users WHERE email = ? LIMIT 1"
+            "SELECT id, email, username, password, avatar, bio, isAdmin, createdAt FROM users WHERE email = ? LIMIT 1"
         )
         ps.setString(1, email)
         val rs = ps.executeQuery()
@@ -78,6 +78,7 @@ object AuthDao {
                 passwordHash = rs.getString("password"),
                 avatar = rs.getString("avatar"),
                 bio = rs.getString("bio"),
+                isAdmin = rs.getBoolean("isAdmin"),
                 createdAt = rs.getTimestamp("createdAt")?.time ?: 0L
             )
         } else null
@@ -97,7 +98,7 @@ object AuthDao {
     suspend fun getUserById(userId: String): User? = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
             conn.prepareStatement(
-                "SELECT id, email, username, password, avatar, bio, createdAt FROM users WHERE id = ? LIMIT 1"
+                "SELECT id, email, username, password, avatar, bio, isAdmin, createdAt FROM users WHERE id = ? LIMIT 1"
             ).use { ps ->
                 ps.setString(1, userId)
                 val rs = ps.executeQuery()
@@ -108,6 +109,7 @@ object AuthDao {
                     passwordHash = rs.getString("password"),
                     avatar = rs.getString("avatar"),
                     bio = rs.getString("bio"),
+                    isAdmin = rs.getBoolean("isAdmin"),
                     createdAt = rs.getTimestamp("createdAt")?.time ?: 0L
                 ) else null
             }

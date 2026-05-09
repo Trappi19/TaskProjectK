@@ -86,4 +86,9 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         sessionManager.updateUser(user)
         _currentUser.value = user
     }
+
+    fun restoreSession(user: User) {
+        _currentUser.value = user
+        _authState.value = AuthState.Success(user)
+    }
 }

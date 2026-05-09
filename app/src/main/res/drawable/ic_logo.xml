@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+
+    <!-- Fond carré arrondi #1a1a1a -->
+    <path
+        android:fillColor="#1a1a1a"
+        android:pathData="
+            M8,0 L24,0
+            Q32,0 32,8
+            L32,24
+            Q32,32 24,32
+            L8,32
+            Q0,32 0,24
+            L0,8
+            Q0,0 8,0 Z" />
+
+    <!-- Étoile 4 branches ✦ centrée, couleur or #c9a84c
+         Formule : 4 pointes aux 4 cardinaux + 4 waist concaves entre chaque.
+         Centre = (16,16). Rayon externe = 7, rayon interne (waist) = 1.5
+         Pointes : N(16,9) E(23,16) S(16,23) W(9,16)
+         Waist NE(17.5,14.5) SE(17.5,17.5) SW(14.5,17.5) NW(14.5,14.5)
+    -->
+    <path
+        android:fillColor="#c9a84c"
+        android:pathData="
+            M16,9
+            Q17.5,14.5 23,16
+            Q17.5,17.5 16,23
+            Q14.5,17.5 9,16
+            Q14.5,14.5 16,9 Z" />
+
+</vector>

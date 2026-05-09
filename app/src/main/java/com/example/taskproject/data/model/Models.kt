@@ -29,6 +29,7 @@ data class User(
     val passwordHash: String = "",
     val avatar: String? = null,
     val bio: String? = null,
+    val isAdmin: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -280,6 +281,7 @@ data class AdminUser(
     val avatar: String?,
     val bio: String?,
     val createdAt: Long,
+    val isAdmin: Boolean = false,
     val ownedProjectsCount: Int,
     val createdTicketsCount: Int,
     val commentsCount: Int

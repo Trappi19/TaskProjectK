@@ -347,7 +347,7 @@ object BCrypt {
         return rs.toString()
     }
 
-    private inner class BCryptInstance {
+    private class BCryptInstance {
         var p: IntArray = P_orig.clone()
         var s: IntArray = S_orig.clone()
 

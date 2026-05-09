@@ -9,7 +9,7 @@ object AdminDao {
     suspend fun getAllUsers(): List<AdminUser> = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
             val ps = conn.prepareStatement("""
-                SELECT u.id, u.email, u.username, u.avatar, u.bio, u.createdAt,
+                SELECT u.id, u.email, u.username, u.avatar, u.bio, u.createdAt, u.isAdmin,
                        (SELECT COUNT(*) FROM projects WHERE ownerId = u.id) as ownedProjects,
                        (SELECT COUNT(*) FROM tickets WHERE creatorId = u.id) as createdTickets,
                        (SELECT COUNT(*) FROM comments WHERE authorId = u.id) as comments
@@ -24,6 +24,7 @@ object AdminDao {
                     username = rs.getString("username"), avatar = rs.getString("avatar"),
                     bio = rs.getString("bio"),
                     createdAt = rs.getTimestamp("createdAt")?.time ?: 0L,
+                    isAdmin = rs.getBoolean("isAdmin"),
                     ownedProjectsCount = rs.getInt("ownedProjects"),
                     createdTicketsCount = rs.getInt("createdTickets"),
                     commentsCount = rs.getInt("comments")
@@ -47,6 +48,14 @@ object AdminDao {
                 ps.setTimestamp(idx++, java.sql.Timestamp(System.currentTimeMillis()))
                 ps.setString(idx, userId)
                 ps.executeUpdate() > 0
+            }
+        }
+    }
+
+    suspend fun toggleAdmin(userId: String, isAdmin: Boolean): Boolean = withContext(Dispatchers.IO) {
+        DatabaseHelper.getConnection().use { conn ->
+            conn.prepareStatement("UPDATE users SET isAdmin=? WHERE id=?").use { ps ->
+                ps.setBoolean(1, isAdmin); ps.setString(2, userId); ps.executeUpdate() > 0
             }
         }
     }

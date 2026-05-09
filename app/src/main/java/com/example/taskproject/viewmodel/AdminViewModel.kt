@@ -45,6 +45,20 @@ class AdminViewModel : ViewModel() {
         }
     }
 
+    fun toggleAdmin(userId: String, isAdmin: Boolean) {
+        viewModelScope.launch {
+            try {
+                AdminDao.toggleAdmin(userId, isAdmin)
+                _uiState.value = _uiState.value.copy(
+                    users = _uiState.value.users.map { if (it.id == userId) it.copy(isAdmin = isAdmin) else it },
+                    successMessage = if (isAdmin) "Droits admin accordés" else "Droits admin retirés"
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = e.message)
+            }
+        }
+    }
+
     fun deleteUser(userId: String) {
         viewModelScope.launch {
             try {
