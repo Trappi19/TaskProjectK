@@ -11,9 +11,15 @@ import androidx.compose.runtime.*
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.example.taskproject.ui.navigation.AppNavigation
 import com.example.taskproject.ui.theme.TaskProjectTheme
+import com.example.taskproject.data.db.ReminderDao
+import com.example.taskproject.util.ReminderScheduler
 import com.example.taskproject.util.SessionManager
 import com.example.taskproject.viewmodel.AuthViewModel
+import com.example.taskproject.viewmodel.AuthState
 import com.example.taskproject.workers.ReminderWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -45,9 +51,17 @@ class MainActivity : ComponentActivity() {
                 val currentUser by authViewModel.currentUser.collectAsState()
                 val isLoggedIn = authViewModel.isLoggedIn || authState is com.example.taskproject.viewmodel.AuthState.Success
 
-                LaunchedEffect(isLoggedIn) {
-                    if (isLoggedIn) ReminderWorker.schedule(applicationContext)
-                    else ReminderWorker.cancel(applicationContext)
+                LaunchedEffect(authState) {
+                    if (authState is AuthState.Success) {
+                        val userId = (authState as AuthState.Success).user.id
+                        ReminderWorker.schedule(applicationContext)
+                        CoroutineScope(Dispatchers.IO).launch {
+                            val reminders = ReminderDao.getPendingRemindersByUser(userId)
+                            ReminderScheduler.scheduleAll(applicationContext, reminders)
+                        }
+                    } else if (!isLoggedIn) {
+                        ReminderWorker.cancel(applicationContext)
+                    }
                 }
 
                 AppNavigation(

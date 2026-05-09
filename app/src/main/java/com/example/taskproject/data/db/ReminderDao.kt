@@ -30,6 +30,28 @@ object ReminderDao {
         }
     }
 
+    suspend fun getPendingRemindersByUser(userId: String): List<Reminder> = withContext(Dispatchers.IO) {
+        DatabaseHelper.getConnection().use { conn ->
+            val ps = conn.prepareStatement(
+                "SELECT id, ticketId, userId, reminderDate, type, sent, createdAt FROM reminders WHERE userId = ? AND sent = 0 AND reminderDate > NOW() ORDER BY reminderDate ASC"
+            )
+            ps.setString(1, userId)
+            val rs = ps.executeQuery()
+            val list = mutableListOf<Reminder>()
+            while (rs.next()) {
+                list.add(Reminder(
+                    id = rs.getString("id"), ticketId = rs.getString("ticketId"),
+                    userId = rs.getString("userId"),
+                    reminderDate = rs.getTimestamp("reminderDate")?.time ?: 0L,
+                    type = try { ReminderType.valueOf(rs.getString("type")) } catch (e: Exception) { ReminderType.PUSH },
+                    sent = false,
+                    createdAt = rs.getTimestamp("createdAt")?.time ?: 0L
+                ))
+            }
+            list
+        }
+    }
+
     suspend fun getPendingReminders(): List<Reminder> = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
             val ps = conn.prepareStatement(
