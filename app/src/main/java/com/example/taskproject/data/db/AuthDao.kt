@@ -7,33 +7,36 @@ import java.security.MessageDigest
 import java.sql.Connection
 import java.util.UUID
 
+/**
+ * DAO pour l'authentification et la gestion du profil utilisateur.
+ * Le hash des mots de passe est BCrypt (compatible avec le serveur web Node.js).
+ */
 object AuthDao {
 
-    // ── Hash bcrypt-compatible via SHA-256 (simplifié, côté mobile) ─────────
-    // Note : le vrai hash est bcrypt stocké par le serveur web.
-    // Pour le login, on compare avec la BDD directement (le hash est déjà bcrypt).
-    // On utilise la lib org.mariadb qui supporte les requêtes natives.
-
+    /**
+     * Tente un login : récupère l'user par email puis vérifie le hash BCrypt.
+     * @return User si succès, null si email introuvable ou mot de passe incorrect.
+     */
     suspend fun login(email: String, password: String): User? =
         withContext(Dispatchers.IO) {
             DatabaseHelper.getConnection().use { conn ->
-                // Utilise la fonction PASSWORD() de MariaDB ou compare le hash bcrypt
-                // Le serveur web utilise bcrypt via argon2/bcryptjs.
-                // Ici on doit vérifier le hash bcrypt stocké.
-                // On récupère l'user et on vérifie le hash en Java.
                 val user = findByEmail(conn, email) ?: return@use null
-                // Vérification bcrypt
+                // Vérification BCrypt — compatible avec le hash stocké par le serveur web
                 if (verifyBcrypt(password, user.passwordHash)) user else null
             }
         }
 
+    /**
+     * Crée un compte. Vérifie l'unicité email + username avant insertion.
+     * @return User créé, ou null si email/username déjà pris.
+     */
     suspend fun register(
         email: String,
         username: String,
         password: String
     ): User? = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
-            // Vérifie unicité
+            // Vérifie unicité avant d'insérer
             val existingEmail = findByEmail(conn, email)
             val existingUsername = findByUsername(conn, username)
             if (existingEmail != null || existingUsername != null) return@use null
@@ -165,12 +168,14 @@ object AuthDao {
     }
 
     // ── BCrypt helpers ────────────────────────────────────────────────────────
-    // Implémentation BCrypt inline (pas de dépendance externe)
+    // BCrypt.kt est inclus directement dans le projet (pas de dépendance externe)
+    // cost factor 12 = bon compromis sécurité/perf sur mobile
 
     private fun hashBcrypt(password: String): String {
         return BCrypt.hashpw(password, BCrypt.gensalt(12))
     }
 
+    // Attrape les exceptions si le hash stocké est malformé
     private fun verifyBcrypt(password: String, hash: String): Boolean = try {
         BCrypt.checkpw(password, hash)
     } catch (e: Exception) {

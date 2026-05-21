@@ -7,8 +7,14 @@ import java.sql.Connection
 import java.sql.ResultSet
 import java.util.UUID
 
+/**
+ * DAO pour les tickets Kanban.
+ * Les requêtes SQL font des JOIN pour charger assignee/creator en une seule requête.
+ * Labels, sous-tâches et commentaires sont chargés séparément (uniquement pour getTicket).
+ */
 object TicketDao {
 
+    // Récupère tous les tickets d'un projet avec assignee, creator et compteurs (comments, subtasks)
     suspend fun getTickets(projectId: String): List<Ticket> = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
             val ps = conn.prepareStatement("""
@@ -35,6 +41,7 @@ object TicketDao {
         }
     }
 
+    // Charge un ticket en détail avec labels, sous-tâches et commentaires (pour le BottomSheet)
     suspend fun getTicket(ticketId: String): Ticket? = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
             val ps = conn.prepareStatement("""
@@ -106,6 +113,10 @@ object TicketDao {
         }
     }
 
+    /**
+     * Met à jour un ticket de façon partielle (seuls les champs non-null sont modifiés).
+     * clearDueDate/clearAssignee permettent de passer NULL explicitement (sinon un null = "pas de changement").
+     */
     suspend fun updateTicket(
         ticketId: String, title: String? = null, description: String? = null,
         status: TicketStatus? = null, priority: Priority? = null, color: String? = null,
@@ -115,6 +126,7 @@ object TicketDao {
         updatedBy: String = ""
     ): Boolean = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
+            // Construction dynamique du SQL selon les champs fournis
             val fields = mutableListOf<String>()
             if (title != null) fields.add("title=?")
             if (description != null) fields.add("description=?")
@@ -197,6 +209,7 @@ object TicketDao {
         return labels
     }
 
+    // Mappe un ResultSet SQL vers un objet Ticket (sans labels/subTasks/comments — chargés séparément)
     private fun mapTicket(rs: ResultSet, conn: Connection): Ticket {
         val id = rs.getString("id")
         val assigneeId = rs.getString("assigneeId")
@@ -210,6 +223,7 @@ object TicketDao {
             color = rs.getString("color"),
             dueDate = rs.getTimestamp("dueDate")?.time,
             order = rs.getInt("order"),
+            // try/catch au cas où une valeur inconnue est en BDD (ex: migration incomplète)
             recurrence = try { Recurrence.valueOf(rs.getString("recurrence") ?: "NONE") } catch (e: Exception) { Recurrence.NONE },
             projectId = rs.getString("projectId"),
             columnId = rs.getString("columnId"),

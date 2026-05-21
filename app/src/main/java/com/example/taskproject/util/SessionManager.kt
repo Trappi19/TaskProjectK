@@ -7,14 +7,17 @@ import androidx.security.crypto.MasterKey
 import com.example.taskproject.data.model.User
 
 /**
- * Gestion de la session utilisateur avec stockage chiffré.
+ * Gestion de la session utilisateur persistée via EncryptedSharedPreferences (AES-256).
+ * Singleton — utiliser getInstance() pour récupérer l'instance.
  */
 class SessionManager(context: Context) {
 
+    // Clé maître AES-256-GCM stockée dans le Android Keystore
     private val masterKey = MasterKey.Builder(context)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
 
+    // Stockage chiffré ; fallback en clair si EncryptedSharedPreferences échoue (ex: reset de clés)
     private val prefs: SharedPreferences = try {
         EncryptedSharedPreferences.create(
             context, "task_session_secure", masterKey,
@@ -27,6 +30,7 @@ class SessionManager(context: Context) {
     }
 
     companion object {
+        // Clés des préférences stockées
         private const val KEY_USER_ID = "user_id"
         private const val KEY_USER_EMAIL = "user_email"
         private const val KEY_USERNAME = "user_username"
@@ -35,6 +39,7 @@ class SessionManager(context: Context) {
         private const val KEY_IS_LOGGED_IN = "is_logged_in"
         private const val KEY_CREATED_AT = "user_created_at"
 
+        // Double-check locking pour le singleton thread-safe
         @Volatile private var instance: SessionManager? = null
 
         fun getInstance(context: Context): SessionManager =
@@ -47,6 +52,7 @@ class SessionManager(context: Context) {
 
     val currentUserId: String? get() = prefs.getString(KEY_USER_ID, null)
 
+    // Reconstruit un objet User depuis les préférences (sans passwordHash — non stocké)
     val currentUser: User?
         get() {
             val id = prefs.getString(KEY_USER_ID, null) ?: return null
@@ -60,6 +66,7 @@ class SessionManager(context: Context) {
             )
         }
 
+    // Persiste toutes les infos de session après login/register
     fun saveSession(user: User) {
         prefs.edit()
             .putBoolean(KEY_IS_LOGGED_IN, true)
@@ -72,6 +79,7 @@ class SessionManager(context: Context) {
             .apply()
     }
 
+    // Mise à jour partielle (profil modifié) — ne touche pas à KEY_IS_LOGGED_IN ni KEY_USER_ID
     fun updateUser(user: User) {
         prefs.edit()
             .putString(KEY_USER_EMAIL, user.email)
@@ -81,6 +89,7 @@ class SessionManager(context: Context) {
             .apply()
     }
 
+    // Supprime toutes les données de session (logout)
     fun clearSession() {
         prefs.edit().clear().apply()
     }

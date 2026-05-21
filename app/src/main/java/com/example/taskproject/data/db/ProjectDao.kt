@@ -6,11 +6,16 @@ import kotlinx.coroutines.withContext
 import java.sql.Connection
 import java.util.UUID
 
+/**
+ * DAO pour les projets, labels et membres.
+ * Un user voit les projets dont il est owner OU membre (DISTINCT pour éviter les doublons).
+ */
 object ProjectDao {
 
+    // Projets accessibles à l'user : owner direct OU via project_members
     suspend fun getProjectsForUser(userId: String): List<Project> = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
-            // Projets où l'user est owner ou membre
+            // DISTINCT car l'user peut apparaître comme owner ET membre du même projet
             val ps = conn.prepareStatement("""
                 SELECT DISTINCT p.id, p.name, p.description, p.color, p.isArchived, p.ownerId,
                        p.createdAt, p.updatedAt,
@@ -63,7 +68,7 @@ object ProjectDao {
                 ps.setTimestamp(6, java.sql.Timestamp(now)); ps.setTimestamp(7, java.sql.Timestamp(now))
                 ps.executeUpdate()
             }
-            // Ajouter l'owner comme membre OWNER
+            // L'owner est automatiquement ajouté comme membre OWNER (nécessaire pour les requêtes de membres)
             val memberId = UUID.randomUUID().toString()
             conn.prepareStatement(
                 "INSERT INTO project_members (id, projectId, userId, role, joinedAt) VALUES (?,?,?,'OWNER',?)"
@@ -170,19 +175,20 @@ object ProjectDao {
         }
     }
 
+    // Invite un membre par email. Retourne null si email inconnu ou déjà membre.
     suspend fun addMember(projectId: String, email: String, role: MemberRole): ProjectMember? = withContext(Dispatchers.IO) {
         DatabaseHelper.getConnection().use { conn ->
-            // Find user by email
+            // Recherche l'user par email (on invite par email, pas par ID)
             val userPs = conn.prepareStatement("SELECT id, username, avatar FROM users WHERE email=? LIMIT 1")
             userPs.setString(1, email)
             val userRs = userPs.executeQuery()
-            if (!userRs.next()) return@use null
+            if (!userRs.next()) return@use null // Email non trouvé
 
             val userId = userRs.getString("id")
             val username = userRs.getString("username")
             val avatar = userRs.getString("avatar")
 
-            // Check if already member
+            // Empêche les doublons dans project_members
             val checkPs = conn.prepareStatement("SELECT id FROM project_members WHERE projectId=? AND userId=?")
             checkPs.setString(1, projectId); checkPs.setString(2, userId)
             if (checkPs.executeQuery().next()) return@use null

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+// Filtres appliqués sur la vue Kanban (tous optionnels, combinables)
 data class KanbanFilters(
     val assigneeIds: List<String> = emptyList(),
     val priorities: List<Priority> = emptyList(),
@@ -17,10 +18,12 @@ data class KanbanFilters(
     val dueBefore: Long? = null,
     val dueAfter: Long? = null
 ) {
+    // Nombre de filtres actifs — utilisé pour afficher le badge sur le bouton Filtres
     val activeCount: Int get() = assigneeIds.size + priorities.size + statuses.size + labelIds.size +
             (if (dueBefore != null) 1 else 0) + (if (dueAfter != null) 1 else 0)
 }
 
+// État UI complet du Kanban (colonnes + tickets + filtres + loading/error)
 data class KanbanUiState(
     val tickets: List<Ticket> = emptyList(),
     val columns: List<Column> = emptyList(),
@@ -29,11 +32,16 @@ data class KanbanUiState(
     val filters: KanbanFilters = KanbanFilters()
 )
 
+/**
+ * ViewModel du Kanban — instancié avec une clé unique par projet (voir AppNavigation).
+ * Gère : tickets, colonnes, sous-tâches, commentaires, rappels, activité, filtres.
+ */
 class KanbanViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(KanbanUiState())
     val uiState: StateFlow<KanbanUiState> = _uiState.asStateFlow()
 
+    // Ticket ouvert dans le BottomSheet de détail
     private val _selectedTicket = MutableStateFlow<Ticket?>(null)
     val selectedTicket: StateFlow<Ticket?> = _selectedTicket.asStateFlow()
 
@@ -106,7 +114,7 @@ class KanbanViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 TicketDao.updateTicket(ticketId, columnId = newColumnId)
-                // Optimistic update
+                // Optimistic update : on met à jour l'UI immédiatement sans attendre le rechargement
                 _uiState.value = _uiState.value.copy(
                     tickets = _uiState.value.tickets.map { if (it.id == ticketId) it.copy(columnId = newColumnId) else it }
                 )
@@ -175,6 +183,7 @@ class KanbanViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(filters = KanbanFilters())
     }
 
+    // Filtre la liste de tickets en mémoire selon les critères actifs — pas de nouveau call DB
     fun getFilteredTickets(): List<Ticket> {
         val f = _uiState.value.filters
         return _uiState.value.tickets.filter { t ->

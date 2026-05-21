@@ -1,15 +1,19 @@
 package com.example.taskproject.data.model
 
 // ── Enums ────────────────────────────────────────────────────────────────────
+// Stockés en BDD comme strings (ex: "HIGH") via enum.name / TicketStatus.valueOf()
 
 enum class Priority { LOW, MEDIUM, HIGH, CRITICAL }
 
 enum class TicketStatus { BACKLOG, IN_PROGRESS, REVIEW, DONE }
 
+// Rôle d'un membre dans un projet (OWNER = créateur, ADMIN = droits étendus, MEMBER = lecture/écriture)
 enum class MemberRole { OWNER, ADMIN, MEMBER }
 
+// Récurrence d'un ticket (NONE = pas de récurrence)
 enum class Recurrence { NONE, DAILY, WEEKLY, MONTHLY }
 
+// Type de rappel : EMAIL géré côté serveur, PUSH géré par ReminderScheduler + ReminderWorker
 enum class ReminderType { EMAIL, PUSH }
 
 enum class NotificationType {
@@ -26,13 +30,14 @@ data class User(
     val id: String,
     val email: String,
     val username: String,
-    val passwordHash: String = "",
+    val passwordHash: String = "", // jamais stocké dans SessionManager, uniquement utilisé à la connexion
     val avatar: String? = null,
     val bio: String? = null,
     val isAdmin: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )
 
+// Version allégée de User pour les JOIN (assignee, creator, membres) — évite de charger tout le profil
 data class UserLight(
     val id: String,
     val username: String,
@@ -181,6 +186,7 @@ data class Notification(
 
 // ── PersonalTask ──────────────────────────────────────────────────────────────
 
+// Tâche perso de l'user (indépendante des projets), peut être liée à un ticket Kanban
 data class PersonalTask(
     val id: String,
     val title: String,
@@ -189,6 +195,7 @@ data class PersonalTask(
     val priority: Priority = Priority.MEDIUM,
     val order: Int = 0,
     val userId: String,
+    // Lien optionnel vers un ticket Kanban (affichage uniquement, pas de sync automatique)
     val linkedTicketId: String? = null,
     val linkedTicketTitle: String? = null,
     val linkedTicketProjectId: String? = null,
@@ -235,7 +242,7 @@ data class ProjectProgress(
 
 data class ActivityItem(
     val id: String,
-    val type: String, // "ticket_created" | "comment_added"
+    val type: String, // "ticket_created" ou "comment_added" — utilisé pour l'affichage dans le dashboard
     val date: Long,
     val user: UserLight,
     val projectId: String,

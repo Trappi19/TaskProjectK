@@ -27,14 +27,17 @@ import com.example.taskproject.ui.screens.tasks.PersonalTasksScreen
 import com.example.taskproject.ui.theme.*
 import com.example.taskproject.viewmodel.*
 
+// Routes de navigation — chaque objet correspond à un écran de l'app
 sealed class Screen(val route: String) {
     object Login : Screen("login")
     object Register : Screen("register")
     object Projects : Screen("projects")
+    // Kanban prend un projectId en paramètre dans l'URL
     object Kanban : Screen("kanban/{projectId}") {
         fun createRoute(projectId: String) = "kanban/$projectId"
     }
     object Dashboard : Screen("dashboard")
+    // Calendar est lié à un projet spécifique
     object Calendar : Screen("calendar/{projectId}") {
         fun createRoute(projectId: String) = "calendar/$projectId"
     }
@@ -47,6 +50,7 @@ sealed class Screen(val route: String) {
 
 data class BottomNavItem(val route: String, val icon: ImageVector, val label: String)
 
+// Items affichés dans la barre de navigation du bas
 val bottomNavItems = listOf(
     BottomNavItem(Screen.Projects.route, Icons.Default.FolderOpen, "Projets"),
     BottomNavItem(Screen.Dashboard.route, Icons.Default.Dashboard, "Dashboard"),
@@ -55,8 +59,13 @@ val bottomNavItems = listOf(
     BottomNavItem(Screen.Profile.route, Icons.Default.Person, "Profil")
 )
 
+// Routes "top-level" = celles où la bottom bar est visible
 val topLevelRoutes = bottomNavItems.map { it.route }.toSet()
 
+/**
+ * Composable racine de la navigation.
+ * Gère l'affichage conditionnel de la bottom bar et le routage auth vs app.
+ */
 @Composable
 fun AppNavigation(
     authViewModel: AuthViewModel,
@@ -67,6 +76,7 @@ fun AppNavigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    // La bottom bar n'apparaît que sur les écrans principaux et si connecté
     val showBottomBar = isLoggedIn && currentRoute in topLevelRoutes
 
     Scaffold(
@@ -143,6 +153,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("projectId") { type = NavType.StringType })
             ) { backStackEntry ->
                 val projectId = backStackEntry.arguments?.getString("projectId") ?: return@composable
+                // Clé unique par projet pour éviter que les VMs se partagent entre projets différents
                 val kanbanVm: KanbanViewModel = viewModel(key = "kanban-$projectId")
                 val projectVm: ProjectViewModel = viewModel(key = "project-$projectId")
                 KanbanScreen(

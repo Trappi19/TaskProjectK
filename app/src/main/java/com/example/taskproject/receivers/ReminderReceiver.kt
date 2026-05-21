@@ -12,9 +12,15 @@ import com.example.taskproject.MainActivity
 import com.example.taskproject.R
 import com.example.taskproject.workers.ReminderWorker
 
+/**
+ * BroadcastReceiver déclenché par les alarmes exactes planifiées par ReminderScheduler.
+ * Reçoit l'ID du rappel et du ticket, puis affiche la notification push.
+ * Déclaré dans AndroidManifest.xml avec <receiver>.
+ */
 class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
+        // Clés des extras passés dans l'Intent par ReminderScheduler
         const val EXTRA_REMINDER_ID = "reminder_id"
         const val EXTRA_TICKET_ID = "ticket_id"
     }
@@ -25,6 +31,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+        // Canal obligatoire Android 8+ — idempotent (safe à appeler plusieurs fois)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 ReminderWorker.CHANNEL_ID,
@@ -36,6 +43,7 @@ class ReminderReceiver : BroadcastReceiver() {
             nm.createNotificationChannel(channel)
         }
 
+        // Tap → ouvre MainActivity avec l'ID du ticket pour navigation directe
         val tapIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             putExtra("ticketId", ticketId)
@@ -56,6 +64,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentIntent(pendingIntent)
             .build()
 
+        // ID unique basé sur le rappel pour éviter d'écraser d'autres notifs
         nm.notify(reminderId.hashCode(), notification)
     }
 }
